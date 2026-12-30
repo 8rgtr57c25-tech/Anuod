@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>عنودتي — 1 Jan 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070608;
+      --card: rgba(18, 15, 22, 0.72);
+      --gold: #e7cfa0;
+      --gold-soft: rgba(231, 207, 160, 0.35);
+      --text: #f5f1ea;
+      --muted: rgba(245, 241, 234, 0.68);
+      --ruqaa: "Aref Ruqaa", "B Arabic Style", "Traditional Arabic", "DecoType Thuluth", "Segoe UI", Tahoma, sans-serif;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--ruqaa);
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    .galaxy-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 50% 16%, rgba(231, 198, 138, 0.22), transparent 38%),
+        radial-gradient(circle at 50% 24%, rgba(120, 82, 52, 0.26), transparent 60%),
+        radial-gradient(circle at 18% 82%, rgba(58, 38, 78, 0.28), transparent 52%),
+        var(--bg);
+    }
+
+    .galaxy-bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,0.72), transparent),
+        radial-gradient(1.5px 1.5px at 78% 14%, rgba(255,240,210,0.85), transparent),
+        radial-gradient(1px 1px at 34% 66%, rgba(255,255,255,0.55), transparent),
+        radial-gradient(1.2px 1.2px at 88% 58%, rgba(255,255,255,0.62), transparent),
+        radial-gradient(1px 1px at 54% 88%, rgba(255,255,255,0.52), transparent);
+      background-size: 240px 240px;
+      opacity: 0.78;
+    }
+
+    #fireworks-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 30;
+      pointer-events: none;
+      display: none;
+    }
+
+    /* شاشة القفل */
+    #lock-screen {
+      position: relative;
+      z-index: 2;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 20px 36px;
+      gap: 18px;
+    }
+
+    .lock-title {
+      margin: 0;
+      font-size: 2.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .lock-sub {
+      margin: -10px 0 4px;
+      font-size: 1.15rem;
+      color: var(--muted);
+    }
+
+    .code-slots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      direction: ltr;
+      margin: 4px 0 6px;
+    }
+
+    .slot {
+      width: 24px;
+      height: 38px;
+      border-bottom: 2px solid var(--gold-soft);
+      display: grid;
+      place-items: center;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--gold);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    }
+
+    .slot.filled { border-bottom-color: var(--gold); }
+    .dot-sep { color: var(--muted); font-size: 1.3rem; padding: 0 2px; }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 72px);
+      gap: 14px 20px;
+      justify-items: center;
+      direction: ltr;
+    }
+
+    .key {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 1.55rem;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .key:active { transform: scale(0.94); background: rgba(231, 207, 160, 0.22); }
+    .key.empty { visibility: hidden; pointer-events: none; }
+
+    .shake { animation: shake 0.32s ease; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    .error-msg {
+      min-height: 24px;
+      font-size: 1.05rem;
+      color: #f39b9b;
+    }
+
+    /* صفحة التهنئة */
+    #content-screen {
+      display: none;
+      position: relative;
+      z-index: 2;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 56px 20px 84px;
+      text-align: center;
+    }
+
+    .section-block {
+      margin-bottom: 68px;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .section-block.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .new-year-date {
+      font-size: clamp(2rem, 7vw, 3.1rem);
+      color: var(--gold);
+      margin: 0 0 10px;
+      letter-spacing: 1px;
+      font-family: "Georgia", serif;
+      text-shadow: 0 0 24px rgba(231, 207, 160, 0.35);
+    }
+
+    .new-year-wish {
+      margin: 0;
+      font-size: clamp(1.7rem, 6vw, 2.5rem);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .sec-title {
+      margin: 0 0 6px;
+      font-size: clamp(1.8rem, 5.5vw, 2.4rem);
+      color: var(--gold);
+    }
+
+    .sec-sub {
+      margin: 0 0 28px;
+      font-size: 1.25rem;
+      color: var(--muted);
+    }
+
+    /* نظام الكواكب */
+    .orbit-system {
+      position: relative;
+      width: 280px;
+      height: 280px;
+      margin: 0 auto 24px;
+      display: grid;
+      place-items: center;
+    }
+
+    .orbit-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1px dashed rgba(231, 207, 160, 0.25);
+    }
+
+    .ring-min { width: 196px; height: 196px; animation: spin 36s linear infinite; }
+    .ring-sec { width: 266px; height: 266px; animation: spin 12s linear infinite reverse; }
+
+    .planet-days {
+      position: relative;
+      z-index: 3;
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #fff1cf, #d8b36a 58%, #6d4c24 100%);
+      color: #161009;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 38px rgba(231, 207, 160, 0.45);
+    }
+
+    .planet-days .num {
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1;
+      font-family: -apple-system, sans-serif;
+    }
+
+    .planet-days .lbl { font-size: 1rem; margin-top: 4px; }
+
+    .orbit-node {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: rgba(24, 19, 28, 0.94);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 14px rgba(231, 207, 160, 0.28);
+    }
+
+    .ring-min .orbit-node { transform: translate(-50%, -50%) rotate(0deg); animation: counter-spin 36s linear infinite; }
+    .ring-sec .orbit-node { transform: translate(-50%, -50%) rotate(0deg); animation: counter-spin 12s linear infinite reverse; }
+
+    .orbit-node .num { font-size: 0.95rem; font-weight: 700; line-height: 1; font-family: -apple-system, sans-serif; }
+    .orbit-node .lbl { font-size: 0.68rem; }
+
+    .hours-pill {
+      display: inline-block;
+      padding: 6px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--gold-soft);
+      background: var(--card);
+      font-size: 1.1rem;
+      color: var(--gold);
+      margin-bottom: 14px;
+    }
+
+    .ymd-summary {
+      font-size: 1.35rem;
+      color: var(--text);
+    }
+
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes counter-spin { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+
+    /* الرسالة */
+    .letter-heading {
+      margin: 0 0 20px;
+      font-size: clamp(1.9rem, 6vw, 2.7rem);
+      color: var(--gold);
+    }
+
+    .letter-box {
+      background: var(--card);
+      border: 1px solid rgba(231, 207, 160, 0.25);
+      border-radius: 22px;
+      padding: 28px 24px;
+      backdrop-filter: blur(8px);
+      line-height: 2.15;
+      font-size: 1.35rem;
+      text-align: right;
+      color: var(--text);
+    }
+
+    /* تدرين؟ وقلب النجمات */
+    .heart-wrap {
+      position: relative;
+      width: min(360px, 92vw);
+      height: 320px;
+      margin: 18px auto 0;
+    }
+
+    .heart-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .heart-line {
+      fill: none;
+      stroke: rgba(231, 207, 160, 0.52);
+      stroke-width: 1.6;
+      stroke-dasharray: 4 5;
+    }
+
+    .heart-star {
+      fill: var(--gold);
+      filter: drop-shadow(0 0 6px rgba(231, 207, 160, 0.95));
+    }
+
+    /* مشغل القمر الدوّار */
+    .moon-player {
+      background: var(--card);
+      border: 1px solid rgba(231, 207, 160, 0.26);
+      border-radius: 26px;
+      padding: 30px 22px 26px;
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .player-caption {
+      margin: 0;
+      font-size: 1.55rem;
+      color: var(--gold);
+    }
+
+    .vinyl-moon-btn {
+      position: relative;
+      width: 168px;
+      height: 168px;
+      border-radius: 50%;
+      border: 2px solid rgba(231, 207, 160, 0.55);
+      background:
+        radial-gradient(circle at 30% 28%, rgba(255, 245, 220, 0.95), rgba(218, 184, 118, 0.85) 54%, rgba(92, 66, 34, 0.96) 100%);
+      box-shadow: 0 0 36px rgba(231, 207, 160, 0.32), inset 0 0 24px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      transition: transform 0.2s ease, box-shadow 0.3s ease;
+    }
+
+    .vinyl-moon-btn::before {
+      content: "";
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      pointer-events: none;
+    }
+
+    .vinyl-moon-btn.playing {
+      animation: spin 10s linear infinite;
+      box-shadow: 0 0 48px rgba(231, 207, 160, 0.55), inset 0 0 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .moon-label {
+      position: relative;
+      z-index: 2;
+      color: #1c140a;
+      font-size: 1.85rem;
+      font-weight: 700;
+      text-shadow: 0 1px 0 rgba(255, 245, 220, 0.5);
+    }
+
+    .player-controls {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .play-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 1.05rem;
+      color: var(--muted);
+    }
+
+    .toggle-btn {
+      background: var(--gold);
+      color: #17120b;
+      border: none;
+      border-radius: 999px;
+      padding: 7px 20px;
+      font-family: var(--ruqaa);
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .seek-bar {
+      width: 100%;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-family: monospace;
+      color: var(--muted);
+      direction: ltr;
+    }
+  </style>
+</head>
+<body>
+  <div class="galaxy-bg"></div>
+  <canvas id="fireworks-canvas"></canvas>
+
+  <!-- شاشة القفل -->
+  <section id="lock-screen" aria-label="شاشة الرمز">
+    <h1 class="lock-title">اكتب الرمز</h1>
+    <p class="lock-sub">اليوم اللي بدينا فيه</p>
+    <div id="code-slots" class="code-slots"></div>
+    <div id="error-msg" class="error-msg"></div>
+
+    <div class="keypad">
+      <button class="key" data-k="1">1</button>
+      <button class="key" data-k="2">2</button>
+      <button class="key" data-k="3">3</button>
+      <button class="key" data-k="4">4</button>
+      <button class="key" data-k="5">5</button>
+      <button class="key" data-k="6">6</button>
+      <button class="key" data-k="7">7</button>
+      <button class="key" data-k="8">8</button>
+      <button class="key" data-k="9">9</button>
+      <span class="key empty"></span>
+      <button class="key" data-k="0">0</button>
+      <button class="key" data-k="back" aria-label="حذف">⌫</button>
+    </div>
+  </section>
+
+  <!-- صفحة التهنئة -->
+  <main id="content-screen">
+    <!-- 1. السنة الجديدة -->
+    <section class="section-block visible">
+      <h1 class="new-year-date">1 Jan 2027</h1>
+      <p class="new-year-wish">كل عام وانتي بخير عنودتي</p>
+    </section>
+
+    <!-- 2. بدايتنا + عداد الكواكب -->
+    <section class="section-block">
+      <h2 class="sec-title">بدايتنا</h2>
+      <p class="sec-sub">سوا من 2025/09/27</p>
+
+      <div class="orbit-system" aria-label="عداد الكواكب">
+        <div class="orbit-ring ring-min">
+          <div class="orbit-node">
+            <span class="num" id="c-min">0</span>
+            <span class="lbl">دقيقة</span>
+          </div>
+        </div>
+
+        <div class="orbit-ring ring-sec">
+          <div class="orbit-node">
+            <span class="num" id="c-sec">0</span>
+            <span class="lbl">ثانية</span>
+          </div>
+        </div>
+
+        <div class="planet-days">
+          <span class="num" id="c-days">0</span>
+          <span class="lbl">يوم</span>
+        </div>
+      </div>
+
+      <div class="hours-pill"><span id="c-hours">0</span> ساعة</div>
+      <div class="ymd-summary" id="c-ymd">0 سنة، 0 شهر، 0 يوم</div>
+    </section>
+
+    <!-- 3. رسالتي لك -->
+    <section class="section-block">
+      <h2 class="letter-heading">رسالتي لك</h2>
+      <div class="letter-box">
+        تدرين كليوم احبك اكثر من الثاني كيف لو مرت سنه والحين انا اسعد انسان بالدنيا تدرين ليه؟ لأنك معي انتي سر سعادتي عشت معك وعرفت معنى الحب الي اسمعه انتي دنيتي وكوني وحبيبتي ، سنه جديده وسنه خير لأنك فيها لو تتدبل الحروف والكلمات ماوفيتك حقك حصلتك معي بالحزن قبل الفرح انتي انسانه خشت حياتي وخشت معك السعاده والراحه وكلشي ممكن تتخيلينه ابوس الصدفه الي جمعتني معك وابوسك معها ويارب تكونين من نصيبي بالسنوات اليايه واعلمك السبرايزت الصح وياررب تجيبين الدرجه الي تحلمين وفيها وبس والله مدري وش اقول بعد بس احبجي
+      </div>
+    </section>
+
+    <!-- 4. تدرين؟ وقلب النجمات -->
+    <section class="section-block">
+      <h2 class="sec-title">تدرين؟</h2>
+      <div class="heart-wrap">
+        <svg class="heart-svg" viewBox="0 0 220 200" aria-hidden="true">
+          <path
+            id="heart-curve"
+            class="heart-line"
+            d="M110 182 C36 134 10 88 20 48 C28 18 62 10 90 30 C100 38 106 48 110 56 C114 48 120 38 130 30 C158 10 192 18 200 48 C210 88 184 134 110 182 Z"
+          />
+          <g id="heart-stars-layer"></g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 5. مشغل الأغنية بالقمر الدوّار -->
+    <footer class="section-block moon-player">
+      <p class="player-caption">لأخر يوم</p>
+
+      <button id="moon-vinyl" class="vinyl-moon-btn" type="button" aria-label="تشغيل أو إيقاف الأغنية">
+        <span class="moon-label">العنود</span>
+      </button>
+
+      <div class="player-controls">
+        <div class="play-status-row">
+          <span id="track-state">جاهز للتشغيل</span>
+          <button id="toggle-audio" class="toggle-btn" type="button">تشغيل</button>
+        </div>
+        <input id="seek-bar" class="seek-bar" type="range" min="0" max="100" value="0" step="0.1" />
+        <div class="time-row">
+          <span id="cur-time">00:00</span>
+          <span id="dur-time">00:00</span>
+        </div>
+      </div>
+
+      <audio id="bg-song" preload="metadata" src="song.mp3"></audio>
+    </footer>
+  </main>
+
+  <script>
+    const PASSCODE = "20250927";
+    const START_DATE = new Date(2025, 8, 27, 0, 0, 0); // 2025/09/27
+    const separators = new Set([3, 5]);
+
+    const slotsEl = document.getElementById("code-slots");
+    const errEl = document.getElementById("error-msg");
+    const lockScreen = document.getElementById("lock-screen");
+    const contentScreen = document.getElementById("content-screen");
+    let input = "";
+
+    function renderSlots() {
+      slotsEl.innerHTML = "";
+      for (let i = 0; i < PASSCODE.length; i++) {
+        const div = document.createElement("div");
+        div.className = "slot" + (input[i] ? " filled" : "");
+        div.textContent = input[i] || "";
+        slotsEl.appendChild(div);
+        if (separators.has(i)) {
+          const sep = document.createElement("span");
+          sep.className = "dot-sep";
+          sep.textContent = "/";
+          slotsEl.appendChild(sep);
+        }
+      }
+    }
+
+    document.querySelectorAll(".key[data-k]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const k = btn.dataset.k;
+        errEl.textContent = "";
+        if (k === "back") {
+          input = input.slice(0, -1);
+          renderSlots();
+          return;
+        }
+        if (input.length >= PASSCODE.length) return;
+        input += k;
+        renderSlots();
+
+        if (input.length === PASSCODE.length) {
+          if (input === PASSCODE) {
+            unlockWithFireworks();
+          } else {
+            slotsEl.classList.remove("shake");
+            void slotsEl.offsetWidth;
+            slotsEl.classList.add("shake");
+            errEl.textContent = "الرمز غير صحيح";
+            setTimeout(() => { input = ""; renderSlots(); }, 340);
+          }
+        }
+      });
+    });
+
+    function unlockWithFireworks() {
+      lockScreen.style.display = "none";
+      launchFireworks(2600, () => {
+        contentScreen.style.display = "block";
+        buildHeartStars();
+        updateCounter();
+        observeSections();
+      });
+    }
+
+    function launchFireworks(durationMs, onDone) {
+      const canvas = document.getElementById("fireworks-canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.style.display = "block";
+      const resize = () => { canvas.width = innerWidth; canvas.height = innerHeight; };
+      resize();
+      addEventListener("resize", resize);
+
+      const particles = [];
+      const palette = ["#e7cfa0", "#fff3d6", "#f5a67e", "#c9b3ff", "#ffd166"];
+
+      function burst(x, y) {
+        for (let i = 0; i < 42; i++) {
+          const angle = (Math.PI * 2 * i) / 42 + (Math.random() - 0.5) * 0.2;
+          const speed = 1.6 + Math.random() * 4.8;
+          particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            alpha: 1,
+            decay: 0.015 + Math.random() * 0.018,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            r: 1.5 + Math.random() * 2.2
+          });
+        }
+      }
+
+      const start = performance.now();
+      let nextBurst = 0;
+      let finished = false;
+
+      function frame(now) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const elapsed = now - start;
+
+        if (elapsed < durationMs - 600 && now >= nextBurst) {
+          burst(
+            canvas.width * (0.2 + Math.random() * 0.6),
+            canvas.height * (0.18 + Math.random() * 0.4)
+          );
+          nextBurst = now + 320;
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.045;
+          p.alpha -= p.decay;
+          if (p.alpha <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        if (elapsed < durationMs || particles.length > 0) {
+          requestAnimationFrame(frame);
+        } else if (!finished) {
+          finished = true;
+          canvas.style.display = "none";
+          removeEventListener("resize", resize);
+          onDone();
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function updateCounter() {
+      const now = new Date();
+      const diffMs = Math.max(0, now - START_DATE);
+      const totalSec = Math.floor(diffMs / 1000);
+      const days = Math.floor(totalSec / 86400);
+      const hours = Math.floor((totalSec % 86400) / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+
+      document.getElementById("c-days").textContent = days;
+      document.getElementById("c-hours").textContent = hours;
+      document.getElementById("c-min").textContent = mins;
+      document.getElementById("c-sec").textContent = secs;
+
+      let years = now.getFullYear() - START_DATE.getFullYear();
+      let months = now.getMonth() - START_DATE.getMonth();
+      let dayDiff = now.getDate() - START_DATE.getDate();
+
+      if (dayDiff < 0) {
+        months -= 1;
+        const prevMonthDays = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
+        dayDiff += prevMonthDays;
+      }
+      if (months < 0) {
+        years -= 1;
+        months += 12;
+      }
+      years = Math.max(0, years);
+
+      document.getElementById("c-ymd").textContent =
+        `${years} سنة، ${months} شهر، ${dayDiff} يوم`;
+    }
+
+    function buildHeartStars() {
+      const path = document.getElementById("heart-curve");
+      const layer = document.getElementById("heart-stars-layer");
+      layer.innerHTML = "";
+      const len = path.getTotalLength();
+      const count = 26;
+      for (let i = 0; i < count; i++) {
+        const pt = path.getPointAtLength((len / count) * i);
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("cx", pt.x);
+        circle.setAttribute("cy", pt.y);
+        circle.setAttribute("r", i % 2 === 0 ? "3.4" : "2.1");
+        circle.setAttribute("class", "heart-star");
+        layer.appendChild(circle);
+      }
+    }
+
+    function observeSections() {
+      const blocks = document.querySelectorAll(".section-block");
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) e.target.classList.add("visible");
+          });
+        },
+        { threshold: 0.12 }
+      );
+      blocks.forEach((b) => io.observe(b));
+    }
+
+    // مشغل song.mp3 بالقمر الدوّار
+    const audio = document.getElementById("bg-song");
+    const vinyl = document.getElementById("moon-vinyl");
+    const toggleBtn = document.getElementById("toggle-audio");
+    const stateLbl = document.getElementById("track-state");
+    const seekBar = document.getElementById("seek-bar");
+    const curTime = document.getElementById("cur-time");
+    const durTime = document.getElementById("dur-time");
+
+    const fmt = (sec) => {
+      if (!Number.isFinite(sec) || sec < 0) return "00:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    };
+
+    function togglePlay() {
+      if (audio.paused) {
+        audio.play().catch(() => {
+          stateLbl.textContent = "تأكد من وجود ملف song.mp3 في المستودع";
+        });
+      } else {
+        audio.pause();
+      }
+    }
+
+    vinyl.addEventListener("click", togglePlay);
+    toggleBtn.addEventListener("click", togglePlay);
+
+    audio.addEventListener("play", () => {
+      vinyl.classList.add("playing");
+      toggleBtn.textContent = "إيقاف";
+      stateLbl.textContent = "يشتغل الآن";
+    });
+
+    audio.addEventListener("pause", () => {
+      vinyl.classList.remove("playing");
+      toggleBtn.textContent = "تشغيل";
+      stateLbl.textContent = "متوقف";
+    });
+
+    audio.addEventListener("loadedmetadata", () => {
+      seekBar.max = audio.duration || 100;
+      durTime.textContent = fmt(audio.duration);
+    });
+
+    audio.addEventListener("timeupdate", () => {
+      seekBar.value = audio.currentTime;
+      curTime.textContent = fmt(audio.currentTime);
+    });
+
+    seekBar.addEventListener("input", () => {
+      audio.currentTime = Number(seekBar.value);
+    });
+
+    renderSlots();
+    setInterval(updateCounter, 1000);
+  </script>
+</body>
+</html>

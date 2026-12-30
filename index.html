@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>العنود</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #050814;
+      --bg-mid: #0b1228;
+      --gold: #f6dfb1;
+      --soft-blue: #b8d0ff;
+      --glass: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: "Tajawal", sans-serif;
+      background: radial-gradient(circle at 50% 15%, #162247 0%, var(--bg-mid) 40%, var(--bg-deep) 100%);
+      color: #f5f7ff;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 16px 56px;
+    }
+
+    /* خلفية النجوم المتلألئة */
+    #sky-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    main {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 36px;
+    }
+
+    /* ====== قسم القمر الواقعي ====== */
+    .moon-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      margin-top: 10px;
+    }
+
+    .moon-wrapper {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      transition: transform 0.35s ease;
+      user-select: none;
+    }
+
+    .moon-wrapper:hover {
+      transform: scale(1.03);
+    }
+
+    .moon-wrapper:active {
+      transform: scale(0.98);
+    }
+
+    /* هالة القمر */
+    .moon-halo {
+      position: absolute;
+      inset: -26px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(226, 232, 255, 0.28) 0%, rgba(180, 200, 255, 0.08) 45%, transparent 72%);
+      filter: blur(10px);
+      pointer-events: none;
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    .moon-wrapper.playing .moon-halo {
+      animation: pulseHalo 3.2s ease-in-out infinite;
+    }
+
+    @keyframes pulseHalo {
+      0%, 100% { transform: scale(1); opacity: 0.78; }
+      50% { transform: scale(1.1); opacity: 1; }
+    }
+
+    /* كرة القمر */
+    .moon-sphere {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      box-shadow:
+        inset -28px -20px 44px rgba(10, 14, 28, 0.85),
+        inset 14px 12px 26px rgba(255, 255, 255, 0.25),
+        0 0 38px rgba(210, 224, 255, 0.32),
+        0 0 90px rgba(155, 185, 255, 0.16);
+      background: #d9dce4;
+    }
+
+    /* دوران القمر الداخلي */
+    .moon-surface {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      animation: slowSpin 90s linear infinite;
+    }
+
+    @keyframes slowSpin {
+      from { transform: rotate(0deg) scale(1.06); }
+      to { transform: rotate(360deg) scale(1.06); }
+    }
+
+    /* اسم العنود على القمر */
+    .moon-name {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .moon-name span {
+      font-family: "Amiri", serif;
+      font-size: 2.35rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #1f2433;
+      text-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.65),
+        0 2px 10px rgba(255, 255, 255, 0.35),
+        0 0 18px rgba(15, 20, 40, 0.25);
+      transform: translateY(-2px);
+    }
+
+    /* إضاءة وظل ثلاثي الأبعاد فوق الاسم ليبدو محفوراً على القمر */
+    .moon-shade {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 45%, rgba(8, 12, 24, 0.62) 100%);
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .moon-hint {
+      font-size: 0.92rem;
+      color: rgba(235, 240, 255, 0.78);
+      background: var(--glass);
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .dot.active {
+      background: var(--gold);
+      box-shadow: 0 0 10px var(--gold);
+    }
+
+    /* ====== قسم تدرين؟ (قلب النجمات) ====== */
+    .know-section {
+      width: 100%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.025) 100%);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 26px 18px 28px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .know-title {
+      font-family: "Amiri", serif;
+      font-size: 2rem;
+      color: var(--gold);
+      letter-spacing: 0.02em;
+    }
+
+    .know-sub {
+      font-size: 0.92rem;
+      color: rgba(226, 232, 255, 0.75);
+      text-align: center;
+      margin-top: -8px;
+    }
+
+    .heart-stage {
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 10 / 9;
+      position: relative;
+    }
+
+    .heart-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .heart-line {
+      stroke: rgba(246, 223, 177, 0.32);
+      stroke-width: 1.5;
+      stroke-dasharray: 4 5;
+      fill: none;
+      transition: stroke 0.35s ease;
+    }
+
+    .heart-line.lit {
+      stroke: rgba(246, 223, 177, 0.85);
+      stroke-dasharray: none;
+      filter: drop-shadow(0 0 6px rgba(246, 223, 177, 0.5));
+    }
+
+    .star-node {
+      cursor: pointer;
+      transition: transform 0.25s ease;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .star-node:hover {
+      transform: scale(1.18);
+    }
+
+    .star-glow {
+      fill: rgba(246, 223, 177, 0.16);
+      transition: fill 0.3s ease, r 0.3s ease;
+    }
+
+    .star-node.active .star-glow {
+      fill: rgba(246, 223, 177, 0.42);
+    }
+
+    .star-core {
+      fill: #ffffff;
+      filter: drop-shadow(0 0 6px rgba(246, 223, 177, 0.9));
+    }
+
+    .star-node.active .star-core {
+      fill: var(--gold);
+      filter: drop-shadow(0 0 12px rgba(246, 223, 177, 1));
+    }
+
+    .star-num {
+      fill: rgba(255, 255, 255, 0.78);
+      font-size: 11px;
+      font-family: "Tajawal", sans-serif;
+      font-weight: 500;
+      text-anchor: middle;
+      pointer-events: none;
+    }
+
+    /* بطاقة عرض العبارة المختارة */
+    .quote-card {
+      width: 100%;
+      min-height: 112px;
+      background: rgba(6, 10, 24, 0.6);
+      border: 1px solid rgba(246, 223, 177, 0.25);
+      border-radius: 18px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+    }
+
+    .quote-badge {
+      font-size: 0.78rem;
+      color: var(--gold);
+      opacity: 0.9;
+      letter-spacing: 0.04em;
+    }
+
+    .quote-text {
+      font-family: "Amiri", serif;
+      font-size: 1.48rem;
+      line-height: 1.75;
+      color: #fffaf0;
+      transition: opacity 0.25s ease;
+    }
+
+    .nav-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 2px;
+    }
+
+    .btn-ghost {
+      background: var(--glass);
+      color: #eef2ff;
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-family: "Tajawal", sans-serif;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(246, 223, 177, 0.14);
+      border-color: rgba(246, 223, 177, 0.45);
+    }
+
+    @media (max-width: 480px) {
+      .moon-wrapper {
+        width: 210px;
+        height: 210px;
+      }
+      .moon-name span {
+        font-size: 2rem;
+      }
+      .quote-text {
+        font-size: 1.28rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="sky-canvas"></canvas>
+
+  <main>
+    <!-- القمر الواقعي -->
+    <section class="moon-section">
+      <div class="moon-wrapper" id="moonToggle" role="button" tabindex="0" aria-label="اضغط على القمر لتشغيل أو إيقاف الصوت">
+        <div class="moon-halo"></div>
+        <div class="moon-sphere">
+          <!-- تفاصيل سطح القمر وفوهاته بـ SVG واقعي -->
+          <svg class="moon-surface" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="moonBase" cx="35%" cy="32%" r="72%">
+                <stop offset="0%" stop-color="#f7f8fb"/>
+                <stop offset="45%" stop-color="#d5d8e0"/>
+                <stop offset="78%" stop-color="#9ca3b4"/>
+                <stop offset="100%" stop-color="#5d6478"/>
+              </radialGradient>
+              <radialGradient id="maria1" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#7a8296" stop-opacity="0.58"/>
+                <stop offset="100%" stop-color="#7a8296" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="craterGrad" cx="35%" cy="35%" r="65%">
+                <stop offset="0%" stop-color="#6b7285" stop-opacity="0.45"/>
+                <stop offset="70%" stop-color="#a6adbd" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.35"/>
+              </radialGradient>
+              <filter id="grain">
+                <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/>
+                <feColorMatrix type="saturate" values="0"/>
+                <feComponentTransfer>
+                  <feFuncA type="table" tableValues="0 0.08"/>
+                </feComponentTransfer>
+              </filter>
+            </defs>
+
+            <circle cx="150" cy="150" r="150" fill="url(#moonBase)"/>
+
+            <!-- بحار القمر (المناطق الداكنة) -->
+            <ellipse cx="110" cy="108" rx="62" ry="48" fill="url(#maria1)" transform="rotate(-18 110 108)"/>
+            <ellipse cx="192" cy="135" rx="54" ry="42" fill="url(#maria1)" transform="rotate(24 192 135)"/>
+            <ellipse cx="138" cy="196" rx="58" ry="38" fill="url(#maria1)" transform="rotate(-10 138 196)"/>
+            <ellipse cx="205" cy="205" rx="34" ry="26" fill="url(#maria1)"/>
+            <ellipse cx="82" cy="175" rx="30" ry="24" fill="url(#maria1)"/>
+
+            <!-- فوهات القمر -->
+            <circle cx="78" cy="82" r="16" fill="url(#craterGrad)"/>
+            <circle cx="210" cy="88" r="22" fill="url(#craterGrad)"/>
+            <circle cx="176" cy="224" r="18" fill="url(#craterGrad)"/>
+            <circle cx="104" cy="228" r="14" fill="url(#craterGrad)"/>
+            <circle cx="238" cy="156" r="13" fill="url(#craterGrad)"/>
+            <circle cx="60" cy="144" r="12" fill="url(#craterGrad)"/>
+            <circle cx="144" cy="64" r="11" fill="url(#craterGrad)"/>
+            <circle cx="188" cy="116" r="9" fill="url(#craterGrad)"/>
+            <circle cx="118" cy="166" r="8" fill="url(#craterGrad)"/>
+            <circle cx="222" cy="192" r="7" fill="url(#craterGrad)"/>
+            <circle cx="88" cy="118" r="6" fill="url(#craterGrad)"/>
+            <circle cx="158" cy="182" r="6" fill="url(#craterGrad)"/>
+
+            <!-- ملمس صخري خفيف -->
+            <circle cx="150" cy="150" r="150" filter="url(#grain)"/>
+          </svg>
+
+          <!-- اسم العنود -->
+          <div class="moon-name">
+            <span>العنود</span>
+          </div>
+
+          <div class="moon-shade"></div>
+        </div>
+      </div>
+
+      <div class="moon-hint">
+        <span class="dot" id="audioDot"></span>
+        <span id="audioStatus">اضغط على القمر لتشغيل الأغنية</span>
+      </div>
+
+      <audio id="bgAudio" src="song.mp3" loop preload="metadata"></audio>
+    </section>
+
+    <!-- قسم تدرين؟ (قلب النجمات المتصلة) -->
+    <section class="know-section">
+      <h2 class="know-title">تدرين؟</h2>
+      <p class="know-sub">اضغطي على أي نجمة في القلب عشان تقرأين رسالتها</p>
+
+      <div class="heart-stage">
+        <svg class="heart-svg" viewBox="0 0 360 320" id="heartSvg" aria-label="قلب النجمات المتصلة">
+          <!-- الخطوط والنجمات تنرسم تلقائياً عبر JavaScript -->
+        </svg>
+      </div>
+
+      <div class="quote-card">
+        <div class="quote-badge" id="quoteBadge">نجمة 1 من 10</div>
+        <div class="quote-text" id="quoteText">ما ظنَّ مجنونُ ليلى لو رأى ما سحرني</div>
+      </div>
+
+      <div class="nav-row">
+        <button class="btn-ghost" id="prevBtn" type="button">السابقة</button>
+        <button class="btn-ghost" id="nextBtn" type="button">التالية</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ====== خلفية النجوم ======
+    const canvas = document.getElementById("sky-canvas");
+    const ctx = canvas.getContext("2d");
+    let stars = [];
+
+    function resizeSky() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      stars = Array.from({ length: 120 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.6 + 0.3,
+        a: Math.random() * 0.8 + 0.2,
+        speed: Math.random() * 0.015 + 0.004
+      }));
+    }
+
+    function drawSky() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const s of stars) {
+        s.a += s.speed;
+        const alpha = 0.25 + (Math.sin(s.a) * 0.5 + 0.5) * 0.75;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 250, 235, ${alpha.toFixed(3)})`;
+        ctx.fill();
+      }
+      requestAnimationFrame(drawSky);
+    }
+
+    window.addEventListener("resize", resizeSky);
+    resizeSky();
+    drawSky();
+
+    // ====== تشغيل song.mp3 عند الضغط على القمر ======
+    const moonToggle = document.getElementById("moonToggle");
+    const bgAudio = document.getElementById("bgAudio");
+    const audioDot = document.getElementById("audioDot");
+    const audioStatus = document.getElementById("audioStatus");
+
+    function toggleAudio() {
+      if (bgAudio.paused) {
+        bgAudio.play().then(() => {
+          moonToggle.classList.add("playing");
+          audioDot.classList.add("active");
+          audioStatus.textContent = "الأغنية شغالة — اضغط للإيقاف";
+        }).catch(() => {
+          audioStatus.textContent = "تعذر تشغيل song.mp3";
+        });
+      } else {
+        bgAudio.pause();
+        moonToggle.classList.remove("playing");
+        audioDot.classList.remove("active");
+        audioStatus.textContent = "متوقفة — اضغط على القمر للتشغيل";
+      }
+    }
+
+    moonToggle.addEventListener("click", toggleAudio);
+    moonToggle.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggleAudio();
+      }
+    });
+
+    // ====== العشر كلمات داخل قلب النجمات المتصلة ======
+    const messages = [
+      "ما ظنَّ مجنونُ ليلى لو رأى ما سحرني",
+      "وَالْحُسنُ في كُلِّ الأَنامِ مُقَسَّمُ",
+      "منذُ التقيتُكِ لم أملْ لغيرِكِ",
+      "بِرَبِّكِ مَنْ أَنْتِ؟",
+      "لَا أَدْرِي أَيُّ هَوّى فِيكِ أَصَابَنِي",
+      "وَلَا أَيُّ سِحْرٍ مِنْ عَيْنَيْكِ أَذَابَنِي",
+      "مَنْ أَنْتِ؟ وَكَيْفَ جِئتِ بِلَمْحِ الْبَصَرْ",
+      "لِتَكُونِي لِقَلْبِي أَجْمَلِ قَدَرْ؟",
+      "أحببتُ فيكِ من الحياةِ قصيدةً",
+      "ورأيتُ كلَّ الجمالِ في عينيكِ"
+    ];
+
+    // إحداثيات 10 نجوم ترسم شكل قلب متناسق
+    const points = [
+      { x: 180, y: 92 },  // 1 منتصف أعلى القلب
+      { x: 126, y: 46 },  // 2 قوس يسار أعلى
+      { x: 64,  y: 78 },  // 3 يسار علوي
+      { x: 56,  y: 146 }, // 4 يسار أوسط
+      { x: 108, y: 214 }, // 5 يسار سفلي
+      { x: 180, y: 282 }, // 6 رأس القلب بالأسفل
+      { x: 252, y: 214 }, // 7 يمين سفلي
+      { x: 304, y: 146 }, // 8 يمين أوسط
+      { x: 296, y: 78 },  // 9 يمين علوي
+      { x: 234, y: 46 }   // 10 قوس يمين أعلى
+    ];
+
+    const svgNS = "http://www.w3.org/2000/svg";
+    const heartSvg = document.getElementById("heartSvg");
+    const quoteBadge = document.getElementById("quoteBadge");
+    const quoteText = document.getElementById("quoteText");
+    let activeIndex = 0;
+
+    // رسم خطوط الوصل بين النجمات
+    const lines = [];
+    for (let i = 0; i < points.length; i++) {
+      const p1 = points[i];
+      const p2 = points[(i + 1) % points.length];
+      const line = document.createElementNS(svgNS, "line");
+      line.setAttribute("x1", p1.x);
+      line.setAttribute("y1", p1.y);
+      line.setAttribute("x2", p2.x);
+      line.setAttribute("y2", p2.y);
+      line.setAttribute("class", "heart-line");
+      heartSvg.appendChild(line);
+      lines.push(line);
+    }
+
+    // رسم النجمات العشر
+    const starNodes = [];
+    points.forEach((p, idx) => {
+      const g = document.createElementNS(svgNS, "g");
+      g.setAttribute("class", "star-node");
+      g.setAttribute("role", "button");
+      g.setAttribute("tabindex", "0");
+      g.setAttribute("aria-label", `نجمة رقم ${idx + 1}`);
+
+      const glow = document.createElementNS(svgNS, "circle");
+      glow.setAttribute("cx", p.x);
+      glow.setAttribute("cy", p.y);
+      glow.setAttribute("r", 17);
+      glow.setAttribute("class", "star-glow");
+
+      const star = document.createElementNS(svgNS, "path");
+      star.setAttribute("d", `M ${p.x} ${p.y - 9} L ${p.x + 2.6} ${p.y - 2.6} L ${p.x + 9} ${p.y} L ${p.x + 2.6} ${p.y + 2.6} L ${p.x} ${p.y + 9} L ${p.x - 2.6} ${p.y + 2.6} L ${p.x - 9} ${p.y} L ${p.x - 2.6} ${p.y - 2.6} Z`);
+      star.setAttribute("class", "star-core");
+
+      const label = document.createElementNS(svgNS, "text");
+      label.setAttribute("x", p.x);
+      label.setAttribute("y", p.y + 27);
+      label.setAttribute("class", "star-num");
+      label.textContent = idx + 1;
+
+      g.appendChild(glow);
+      g.appendChild(star);
+      g.appendChild(label);
+
+      g.addEventListener("click", () => selectStar(idx));
+      g.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          selectStar(idx);
+        }
+      });
+
+      heartSvg.appendChild(g);
+      starNodes.push(g);
+    });
+
+    function selectStar(idx) {
+      activeIndex = (idx + messages.length) % messages.length;
+
+      starNodes.forEach((n, i) => n.classList.toggle("active", i === activeIndex));
+      lines.forEach((l, i) => {
+        const isAdj = i === activeIndex || i === (activeIndex - 1 + points.length) % points.length;
+        l.classList.toggle("lit", isAdj);
+      });
+
+      quoteText.style.opacity = "0";
+      setTimeout(() => {
+        quoteBadge.textContent = `نجمة ${activeIndex + 1} من ${messages.length}`;
+        quoteText.textContent = messages[activeIndex];
+        quoteText.style.opacity = "1";
+      }, 150);
+    }
+
+    document.getElementById("prevBtn").addEventListener("click", () => selectStar(activeIndex - 1));
+    document.getElementById("nextBtn").addEventListener("click", () => selectStar(activeIndex + 1));
+
+    // تفعيل النجمة الأولى افتراضياً
+    selectStar(0);
+  </script>
+</body>
+</html>
